@@ -19,7 +19,7 @@ class MToonMaterial extends PreprocessedMaterial {
     required super.metadata,
     super.vertexShaders,
     super.radianceCubeFragmentShader,
-    this.alphaCutoff = 0.5,
+    this.alphaCutoff = 0.0,
   });
 
   @override
@@ -110,18 +110,19 @@ Future<void> loadMToon(GltfDocument document, Node root) async {
       final mat = await loadFmatMaterial(
         "assets/mtoon.fmat",
         factory: ({required fragmentShader, required metadata, vertexShaders}) {
+          final mdata = Map<String, Object?>.from(metadata);
           final opaque = source!.alphaMode is! Blend;
 
-          metadata['depth_write'] = opaque || mtoon.transparentWithZWrite;
-          metadata['blending'] = opaque ? 'opaque' : 'alpha';
+          mdata['depth_write'] = opaque || mtoon.transparentWithZWrite;
+          mdata['blending'] = opaque ? 'opaque' : 'alpha';
 
-          if (source.doubleSided) {
-            metadata['culling'] = 'none';
+          if (source!.doubleSided) {
+            mdata['culling'] = 'none';
           }
 
           return MToonMaterial(
             fragmentShader: fragmentShader,
-            metadata: metadata,
+            metadata: mdata,
             vertexShaders: vertexShaders,
             alphaCutoff: source.alphaMode is Mask ? source.alphaCutoff : 0.0,
           );
@@ -270,13 +271,12 @@ Future<void> loadMToon(GltfDocument document, Node root) async {
 
         outline.parameters.setFloat("outline_width", mtoon.outlineWidthFactor);
 
-        outline.parameters.setVec4(
+        outline.parameters.setVec3(
           "outline_color",
-          Vector4(
+          Vector3(
             mtoon.outlineColorFactor?[0] ?? 0,
             mtoon.outlineColorFactor?[1] ?? 0,
             mtoon.outlineColorFactor?[2] ?? 0,
-            1,
           ),
         );
 
@@ -285,12 +285,12 @@ Future<void> loadMToon(GltfDocument document, Node root) async {
         if (outlineWidthMultiplyTexture != null) {
           final tex = await decode(outlineWidthMultiplyTexture.index);
           outline.parameters.setTexture(
-            "outline_width_multiply_texture",
+            "outline_width_texture",
             tex.gpuTexture,
           );
         } else {
           outline.parameters.setTexture(
-            "outline_width_multiply_texture",
+            "outline_width_texture",
             Material.getWhitePlaceholderTexture(),
           );
         }

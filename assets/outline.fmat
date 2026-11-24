@@ -1,26 +1,26 @@
 material {
   name: "MToonOutline",
   shading_model: unlit,
-  blending: alpha,
+  blending: opaque,
   culling: front,
   depth_write: true,
   parameters: [
-    { type: int, name: outline_mode },
-    { type: float, name: outline_width },
-    { type: vec4, name: outline_color },
-    { type: sampler2d, name: outline_texture }
+    { type: int, name: outline_mode, default: 0 },
+    { type: float, name: outline_width, default: 0.0 },
+    { type: vec3, name: outline_color, default: [0.0, 0.0, 0.0] }
   ],
 }
 
 vertex {
   void Vertex(inout VertexInputs vertex) {
-    vertex.world_position.xyz += vertex.world_normal * material_params.outline_width;
+    vertex.world_position.xyz += vertex.world_normal *
+      material_params.outline_width;
   }
 }
 
 fragment {
   void Surface(inout MaterialInputs material) {
-    material.base_color = material_params.outline_color;
+    material.base_color = vec4(material_params.outline_color, 1.0);
     PrepareMaterial(material);
   }
 }
