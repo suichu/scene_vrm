@@ -23,35 +23,8 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'VRM Example',
       theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
-      home: const SceneInitializer(),
+      home: const MyHomePage(title: 'VRM Example'),
     );
-  }
-}
-
-class SceneInitializer extends StatefulWidget {
-  const SceneInitializer({super.key});
-
-  @override
-  State<SceneInitializer> createState() => _SceneInitializerState();
-}
-
-class _SceneInitializerState extends State<SceneInitializer> {
-  bool _initialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    Scene.initializeStaticResources().then((_) async {
-      setState(() {
-        _initialized = true;
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_initialized) return Container();
-    return MyHomePage(title: 'VRM Example');
   }
 }
 
@@ -167,16 +140,12 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
 
           scene.add(avatar);
           scene.directionalLight = DirectionalLight(
-            direction: vm32.Vector3(
-              0.3,
-              -1.0,
-              0.2,
-            ), // the way the light travels
-            intensity: 1,
+            direction: vm32.Vector3(1, -1.0, 0), // the way the light travels
             castsShadow: true,
+            intensity: 1,
           );
+
           scene.environment = env;
-          scene.environmentIntensity = 0.75;
 
           orbit.addListener(() {
             setState(() {
@@ -215,25 +184,8 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
     return SizedBox.expand(
       child: OrbitGestureDetector(
         controller: orbit,
-        child: CustomPaint(
-          painter: _ScenePainter(scene: scene, camera: camera),
-        ),
+        child: SceneView(scene, camera: camera),
       ),
     );
   }
-}
-
-class _ScenePainter extends CustomPainter {
-  final Scene scene;
-  final PerspectiveCamera camera;
-
-  _ScenePainter({required this.scene, required this.camera});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    scene.render(camera, canvas, viewport: Offset.zero & size);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
