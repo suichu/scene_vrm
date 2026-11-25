@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scene_vrm/scene_vrm.dart';
@@ -97,22 +96,17 @@ class _Viewer extends StatefulWidget {
   State<_Viewer> createState() => _ViewerState();
 }
 
-class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
+class _ViewerState extends State<_Viewer> {
   final Scene scene = Scene();
   final OrbitController orbit = OrbitController(
     lookFrom: Vector3(0.0, 0.5, -1.5),
     lookAt: Vector3(0.0, 0.5, 0.0),
   );
   bool _initialized = false;
-  late Ticker _ticker;
 
   @override
   void initState() {
     super.initState();
-
-    _ticker = createTicker((_) {
-      setState(() {});
-    });
 
     loadVrmBytes(widget.blob)
         .then((avatar) async {
@@ -126,8 +120,8 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
                 .y;
 
             orbit.reset(
-              lookFrom: Vector3(0, hipsY, (headY - hipsY) * -5),
-              lookAt: Vector3(0, hipsY, 0),
+              lookFrom: Vector3(0, hipsY - 0.1, (headY - hipsY) * -6),
+              lookAt: Vector3(0, hipsY - 0.1, 0),
             );
 
             final animation = await VrmAnimation.fromAsset(
@@ -136,8 +130,6 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
             final clip = humanoid.createAnimationClip(animation);
             clip.play();
           }
-
-          _ticker.start();
 
           final bytes = await rootBundle.load("assets/lightroom_14b.hdr");
           final env = await EnvironmentMap.fromEquirectImageBytes(
@@ -164,7 +156,6 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    _ticker.dispose();
     orbit.dispose();
     super.dispose();
   }
