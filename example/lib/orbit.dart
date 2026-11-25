@@ -9,20 +9,16 @@ import 'package:vector_math/vector_math_64.dart'
 
 class OrbitController extends ChangeNotifier {
   double fov;
-  double _distance;
-  Quaternion _rotation;
-  Vector3 _lookAt;
+  double _distance = 1;
+  Quaternion _rotation = Quaternion.identity();
+  Vector3 _lookAt = Vector3.zero();
 
-  OrbitController({
-    required this.fov,
-    required Vector3 lookFrom,
-    required lookAt,
-  }) : _distance = (lookFrom - lookAt).length,
-       _rotation = Quaternion.fromTwoVectors(
-         Vector3(0, 0, -1),
-         lookAt - lookFrom,
-       ),
-       _lookAt = lookAt;
+  OrbitController({this.fov = 45, Vector3? lookFrom, Vector3? lookAt}) {
+    reset(
+      lookFrom: lookFrom ?? Vector3(0, 0, 1),
+      lookAt: lookAt ?? Vector3.zero(),
+    );
+  }
 
   void reset({
     required Vector3 lookFrom,
@@ -121,7 +117,7 @@ class OrbitGestureDetectorState extends State<OrbitGestureDetector>
     widget.controller.rotation =
         Quaternion.axisAngle(Vector3(0, 1, 0), delta.dx / denom) *
         widget.controller.rotation *
-        Quaternion.axisAngle(Vector3(-1, 0, 0), delta.dy / denom);
+        Quaternion.axisAngle(Vector3(1, 0, 0), delta.dy / denom);
   }
 
   void onPan(Offset delta) {

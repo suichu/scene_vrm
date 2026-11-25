@@ -99,13 +99,7 @@ class _Viewer extends StatefulWidget {
 
 class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
   final Scene scene = Scene();
-  final PerspectiveCamera camera = PerspectiveCamera(
-    fovRadiansY: 60.0 * degrees2Radians,
-    position: vm32.Vector3(0.0, 0.5, -1.5),
-    target: vm32.Vector3(0.0, 0.5, 0.0),
-  );
   final OrbitController orbit = OrbitController(
-    fov: 60.0,
     lookFrom: Vector3(0.0, 0.5, -1.5),
     lookAt: Vector3(0.0, 0.5, 0.0),
   );
@@ -124,6 +118,18 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
         .then((avatar) async {
           final humanoid = avatar.getComponent<Vrm>();
           if (humanoid != null) {
+            final headY = humanoid.skeleton.head.node.globalTransform
+                .getTranslation()
+                .y;
+            final hipsY = humanoid.skeleton.hips.node.globalTransform
+                .getTranslation()
+                .y;
+
+            orbit.reset(
+              lookFrom: Vector3(0, hipsY, (headY - hipsY) * -5),
+              lookAt: Vector3(0, hipsY, 0),
+            );
+
             final animation = await VrmAnimation.fromAsset(
               "assets/VRMA_01.vrma",
             );
@@ -146,20 +152,6 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
           );
 
           scene.environment = env;
-
-          orbit.addListener(() {
-            setState(() {
-              final from = orbit.transform.getTranslation();
-              final up = orbit.transform.up;
-              camera.up = vm32.Vector3(up.x, up.y, up.z);
-              camera.position = vm32.Vector3(from.x, from.y, from.z);
-              camera.target = vm32.Vector3(
-                orbit.lookAt.x,
-                orbit.lookAt.y,
-                orbit.lookAt.z,
-              );
-            });
-          });
 
           setState(() {
             _initialized = true;
@@ -184,7 +176,21 @@ class _ViewerState extends State<_Viewer> with SingleTickerProviderStateMixin {
     return SizedBox.expand(
       child: OrbitGestureDetector(
         controller: orbit,
-        child: SceneView(scene, camera: camera),
+        child: SceneView(
+          scene,
+          cameraBuilder: (_) {
+            final from = orbit.transform.getTranslation();
+            final to = orbit.lookAt;
+            final up = orbit.transform.up;
+
+            return PerspectiveCamera(
+              fovRadiansY: orbit.fov * degrees2Radians,
+              position: vm32.Vector3(from.x, from.y, from.z),
+              target: vm32.Vector3(to.x, to.y, to.z),
+              up: vm32.Vector3(up.x, up.y, up.z),
+            );
+          },
+        ),
       ),
     );
   }
