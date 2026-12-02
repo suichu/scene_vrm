@@ -50,7 +50,7 @@ Future<Node> loadVrmBytes(Uint8List blob) async {
   final springBone = doc.extensions?.get(vrmext.vrmcSpringBone);
 
   if (springBone != null) {
-    final simulator = SpringBoneSimulator.fromDocument(doc, springBone, root);
+    final simulator = SpringBone.import(springBone, document: doc, root: root);
     if (simulator != null) root.addComponent(simulator);
   }
 
@@ -65,7 +65,7 @@ void _loadVrm0x(GltfDocument doc, vrmext.Vrm vrm, Node root) {
 
   final secondary = vrm.secondaryAnimation;
   if (secondary != null) {
-    final simulator = SpringBoneSimulator.fromVrm0(doc, secondary, root);
+    final simulator = SpringBone.import0(secondary, document: doc, root: root);
     if (simulator != null) root.addComponent(simulator);
   }
 

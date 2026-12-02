@@ -5,26 +5,26 @@ import 'package:gltfx/gltfx.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:gltfx_ext_vrm/gltfx_ext_vrm.dart' as vrmext;
 
-import 'gltfhelper.dart';
-
 /// SpringBone simulator for VRMC_springBone-1.0.
 ///
 /// https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md
-class SpringBoneSimulator extends Component {
+class SpringBone extends Component {
   final List<SpringBoneChain> springs;
 
-  SpringBoneSimulator(List<SpringBoneChain> springs)
+  SpringBone(List<SpringBoneChain> springs)
     // Update joints starting from the ancestors
     : springs = [...springs]
         ..sort(
           (a, b) => _depth(a.joints.first.node) - _depth(b.joints.first.node),
         );
 
-  static SpringBoneSimulator? fromDocument(
-    GltfDocument doc,
-    vrmext.VrmcSpringBone src,
-    Node root,
-  ) {
+  static SpringBone? import(
+    vrmext.VrmcSpringBone src, {
+    required GltfDocument document,
+    required Node root,
+  }) {
+    final doc = document;
+
     Node? resolve(int idx) {
       if (idx < 0 || idx >= doc.nodes.items.length) return null;
       final name = doc.nodes[NodeIdx(idx)].name;
@@ -49,15 +49,15 @@ class SpringBoneSimulator extends Component {
       final nodes = s.joints.map((j) => resolve(j.node.value)).toList();
       if (nodes.contains(null)) continue;
 
-      final joints = <SpringBoneJointState>[];
+      final joints = <SpringBoneJoint>[];
       // The last joint is used only as a tail; its parameters are not used
       for (var i = 0; i < s.joints.length - 1; i++) {
         final j = s.joints[i];
         final gravityDir = j.gravityDir;
         joints.add(
-          SpringBoneJointState(
-            node: nodes[i]!,
-            child: nodes[i + 1]!,
+          SpringBoneJoint(
+            head: nodes[i]!,
+            tail: nodes[i + 1]!,
             hitRadius: j.hitRadius,
             stiffness: j.stiffness,
             gravityPower: j.gravityPower,
@@ -84,18 +84,20 @@ class SpringBoneSimulator extends Component {
     }
 
     if (springs.isEmpty) return null;
-    return SpringBoneSimulator(springs);
+    return SpringBone(springs);
   }
 
   /// Builds from VRM 0.x `secondaryAnimation`.
   ///
   /// A 0.x boneGroup treats each node listed in `bones` as a root and all its descendants as spring bones.
   /// Each node's tail is its first child; a leaf uses a virtual point extended 7cm in the direction from its parent.
-  static SpringBoneSimulator? fromVrm0(
-    GltfDocument doc,
-    vrmext.VrmSecondaryAnimation src,
-    Node root,
-  ) {
+  static SpringBone? import0(
+    vrmext.VrmSecondaryAnimation src, {
+    required GltfDocument document,
+    required Node root,
+  }) {
+    final doc = document;
+
     Node? resolve(int idx) {
       if (idx < 0 || idx >= doc.nodes.items.length) return null;
       final name = doc.nodes[NodeIdx(idx)].name;
@@ -132,14 +134,14 @@ class SpringBoneSimulator extends Component {
         final rootBone = resolve(boneIdx);
         if (rootBone == null) continue;
 
-        final joints = <SpringBoneJointState>[];
+        final joints = <SpringBoneJoint>[];
         // Order parents first (pre-order traversal)
         void visit(Node node) {
           final child = node.children.isNotEmpty ? node.children.first : null;
           joints.add(
-            SpringBoneJointState(
-              node: node,
-              child: child,
+            SpringBoneJoint(
+              head: node,
+              tail: child,
               hitRadius: group.hitRadius,
               stiffness: group.stiffiness,
               gravityPower: group.gravityPower,
@@ -164,7 +166,7 @@ class SpringBoneSimulator extends Component {
     }
 
     if (springs.isEmpty) return null;
-    return SpringBoneSimulator(springs);
+    return SpringBone(springs);
   }
 
   @override
@@ -291,7 +293,7 @@ class SpringBoneCapsuleCollider extends SpringBoneCollider {
 }
 
 class SpringBoneChain {
-  final List<SpringBoneJointState> joints;
+  final List<SpringBoneJoint> joints;
   final List<SpringBoneCollider> colliders;
 
   /// Space in which inertia is evaluated. World space if null.
@@ -321,7 +323,7 @@ class SpringBoneChain {
   }
 }
 
-class SpringBoneJointState {
+class SpringBoneJoint {
   /// Length of the virtual tail for leaf joints without children (7cm, same as UniVRM 0.x).
   static const double virtualTailLength = 0.07;
 
@@ -349,7 +351,7 @@ class SpringBoneJointState {
   Vector3 currentTail = Vector3.zero();
   Vector3 prevTail = Vector3.zero();
 
-  SpringBoneJointState._({
+  SpringBoneJoint._({
     required this.node,
     required this.child,
     required this.hitRadius,
@@ -368,15 +370,18 @@ class SpringBoneJointState {
     );
   }
 
-  factory SpringBoneJointState({
-    required Node node,
-    required Node? child,
-    required double hitRadius,
-    required double stiffness,
-    required double gravityPower,
-    required Vector3 gravityDir,
-    required double dragForce,
+  factory SpringBoneJoint({
+    required Node head,
+    Node? tail,
+    double hitRadius = 0.0,
+    double stiffness = 1.0,
+    double gravityPower = 0.0,
+    Vector3? gravityDir,
+    double dragForce = 0.5,
   }) {
+    final node = head;
+    final child = tail;
+
     final Vector3 childLocalPosition;
     if (child != null) {
       // child is not necessarily a direct child, so compute the local position via world coordinates
@@ -387,13 +392,13 @@ class SpringBoneJointState {
     } else {
       childLocalPosition = _virtualTailLocalPosition(node);
     }
-    return SpringBoneJointState._(
+    return SpringBoneJoint._(
       node: node,
       child: child,
       hitRadius: hitRadius,
       stiffness: stiffness,
       gravityPower: gravityPower,
-      gravityDir: gravityDir.normalized(),
+      gravityDir: (gravityDir ?? Vector3(0, -1, 0)).normalized(),
       dragForce: dragForce,
       initialLocalMatrix: node.localTransform.clone(),
       childLocalPosition: childLocalPosition,
@@ -443,18 +448,9 @@ class SpringBoneJointState {
     final worldPrevTail =
         centerToWorld?.transformed3(prevTail) ?? prevTail.clone();
 
-    final parentWorldRotation = Quaternion.identity();
-    parentWorldMatrix.decompose(
-      Vector3.zero(),
-      parentWorldRotation,
-      Vector3.zero(),
-    );
-
     final inertia = (worldCurrentTail - worldPrevTail)..scale(1.0 - dragForce);
-    final stiffnessForce = rotateByQuaternion(
-      parentWorldRotation * initialLocalRotation,
-      boneAxis,
-    )..scale(deltaTime * stiffness);
+    final stiffnessForce = restWorldMatrix.getRotation().transformed(boneAxis)
+      ..scale(deltaTime * stiffness);
     final external = gravityDir * (deltaTime * gravityPower);
 
     var nextTail = worldCurrentTail + inertia + stiffnessForce + external;
@@ -478,12 +474,7 @@ class SpringBoneJointState {
     final to = (Matrix4.copy(
       restWorldMatrix,
     )..invert()).transformed3(nextTail).normalized();
-    final rotation = initialLocalRotation * _fromTo(boneAxis, to);
-    node.localTransform = Matrix4.compose(
-      _initialTranslation,
-      rotation..normalize(),
-      _initialScale,
-    );
+    node.rotation = initialLocalRotation * _fromTo(boneAxis, to);
   }
 
   static Vector3 _constrainLength(

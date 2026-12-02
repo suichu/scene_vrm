@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_scene/physics.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scene_vrm/scene_vrm.dart';
@@ -107,6 +108,7 @@ class _ViewerState extends State<_Viewer> {
   @override
   void initState() {
     super.initState();
+    scene.root.addComponent(PhysicsWorld(BasicSimulation()));
 
     loadVrmBytes(widget.blob)
         .then((avatar) async {
