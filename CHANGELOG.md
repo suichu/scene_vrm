@@ -1,3 +1,7 @@
+## 0.3.0
+
+* Add VRMC_springBone support.
+
 ## 0.2.1
 
 * Add alpha mask support  to MToon.
