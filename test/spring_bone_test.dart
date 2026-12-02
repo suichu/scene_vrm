@@ -25,16 +25,16 @@ void main() {
     return (root, a, b, c);
   }
 
-  SpringBoneJointState joint(
+  SpringBoneJoint joint(
     Node node,
     Node child, {
     double stiffness = 1.0,
     double gravityPower = 0.0,
     double dragForce = 0.5,
     double hitRadius = 0.0,
-  }) => SpringBoneJointState(
-    node: node,
-    child: child,
+  }) => SpringBoneJoint(
+    head: node,
+    tail: child,
     hitRadius: hitRadius,
     stiffness: stiffness,
     gravityPower: gravityPower,
@@ -42,7 +42,7 @@ void main() {
     dragForce: dragForce,
   );
 
-  void run(SpringBoneSimulator sim, int steps) {
+  void run(SpringBone sim, int steps) {
     // Called from onLoad at runtime
     sim.reset();
     for (var i = 0; i < steps; i++) {
@@ -52,7 +52,7 @@ void main() {
 
   test('rest pose is kept without external force', () {
     final (_, a, b, c) = buildChain();
-    final sim = SpringBoneSimulator([
+    final sim = SpringBone([
       SpringBoneChain(joints: [joint(a, b), joint(b, c)], colliders: []),
     ]);
     run(sim, 120);
@@ -63,7 +63,7 @@ void main() {
 
   test('gravity bends the chain down and keeps bone length', () {
     final (_, a, b, c) = buildChain();
-    final sim = SpringBoneSimulator([
+    final sim = SpringBone([
       SpringBoneChain(
         joints: [
           joint(a, b, stiffness: 0, gravityPower: 1),
@@ -94,7 +94,7 @@ void main() {
       offset: Vector3.zero(),
       radius: 0.2,
     );
-    final sim = SpringBoneSimulator([
+    final sim = SpringBone([
       SpringBoneChain(
         joints: [joint(a, b, stiffness: 0, gravityPower: 1)],
         colliders: [collider],
@@ -119,7 +119,7 @@ void main() {
       tail: Vector3(0.2, 0.7, 1),
       radius: 0.1,
     );
-    final sim = SpringBoneSimulator([
+    final sim = SpringBone([
       SpringBoneChain(
         joints: [joint(a, b, stiffness: 0, gravityPower: 1)],
         colliders: [collider],

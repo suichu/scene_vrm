@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scene_vrm/scene_vrm.dart';
 import 'package:scene_vrm/src/humanoid.dart';
 import 'package:scene_vrm/src/mtoon.dart';
-import 'package:scene_vrm/src/spring_bone.dart';
 import 'package:gltfx_ext_vrm/gltfx_ext_vrm.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -102,16 +101,16 @@ void main() {
       root.add(a);
       a.add(b);
 
-      final joint = SpringBoneJointState(
-        node: b,
-        child: null,
+      final joint = SpringBoneJoint(
+        head: b,
+        tail: null,
         hitRadius: 0,
         stiffness: 0,
         gravityPower: 1,
         gravityDir: Vector3(0, -1, 0),
         dragForce: 0.5,
       );
-      final sim = SpringBoneSimulator([
+      final sim = SpringBone([
         SpringBoneChain(joints: [joint], colliders: []),
       ]);
       sim.reset();
@@ -121,7 +120,7 @@ void main() {
 
       // The virtual tail is 7cm along +X and points straight down under gravity
       final tail = b.globalTransform.transformed3(
-        Vector3(SpringBoneJointState.virtualTailLength, 0, 0),
+        Vector3(SpringBoneJoint.virtualTailLength, 0, 0),
       );
       final pb = b.globalTransform.getTranslation();
       expect((tail - pb).length, closeTo(0.07, 1e-4));
