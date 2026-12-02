@@ -223,6 +223,9 @@ SpringBoneCollider? _buildCollider(
 /// Result of a collision test. A negative [distance] means a collision.
 typedef SpringBoneCollision = ({Vector3 direction, double distance});
 
+/// Base class of colliders that spring bone joints collide with.
+///
+/// [offset] is in the local space of [node].
 sealed class SpringBoneCollider {
   final Node node;
   final Vector3 offset;
@@ -237,6 +240,7 @@ sealed class SpringBoneCollider {
   SpringBoneCollision collide(Vector3 position, double jointRadius);
 }
 
+/// Sphere collider centered at [offset] in the local space of [node].
 class SpringBoneSphereCollider extends SpringBoneCollider {
   SpringBoneSphereCollider({
     required super.node,
@@ -255,6 +259,7 @@ class SpringBoneSphereCollider extends SpringBoneCollider {
   }
 }
 
+/// Capsule collider spanning from [offset] to [tail] in the local space of [node].
 class SpringBoneCapsuleCollider extends SpringBoneCollider {
   final Vector3 tail;
 
@@ -292,6 +297,9 @@ class SpringBoneCapsuleCollider extends SpringBoneCollider {
   }
 }
 
+/// A chain of spring bone joints sharing the same colliders and center.
+///
+/// Joints are updated in order, so parents must come before their children.
 class SpringBoneChain {
   final List<SpringBoneJoint> joints;
   final List<SpringBoneCollider> colliders;
@@ -323,6 +331,11 @@ class SpringBoneChain {
   }
 }
 
+/// A single spring bone joint that rotates [node] so that it points toward
+/// a simulated tail position.
+///
+/// The tail is moved by inertia, stiffness and gravity, constrained to the
+/// bone length and pushed out of colliders (Verlet integration).
 class SpringBoneJoint {
   /// Length of the virtual tail for leaf joints without children (7cm, same as UniVRM 0.x).
   static const double virtualTailLength = 0.07;
