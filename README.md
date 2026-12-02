@@ -11,9 +11,13 @@ Breaking changes may occur without prior notice.
 
 ```
 import 'package:flutter_scene/scene.dart';
+import 'package:flutter_scene/physics.dart';
 import 'package:scene_vrm/scene_vrm.dart';
 
 final scene = Scene();
+
+// To simulate a spring bone, add a PhysicsWorld (optional).
+scene.root.addComponent(PhysicsWorld(BasicSimulation()));
 
 // Load a vrm avatar from bytes.
 final node = await loadVrmBytes(vrmBytes);
