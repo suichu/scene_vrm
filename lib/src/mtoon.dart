@@ -116,7 +116,7 @@ Future<void> loadMToon(GltfDocument document, Node root) async {
           mdata['depth_write'] = opaque || mtoon.transparentWithZWrite;
           mdata['blending'] = opaque ? 'opaque' : 'alpha';
 
-          if (source!.doubleSided) {
+          if (source.doubleSided) {
             mdata['culling'] = 'none';
           }
 
